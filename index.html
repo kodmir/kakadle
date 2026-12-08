@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kakadle</title>
+<meta name="claude:search" content="Kakadle, Türkçe günlük kelime merdiveni oyunu. Her gün herkes aynı dört harfli kelimeyle başlar ve her adımda tek harf değiştirerek KAKA kelimesine ulaşmaya çalışır. Beyaz zeminli, sade ve minimal görünümlü, ekran klavyeli bir bulmaca; word ladder, Wordle benzeri.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cg fill=%22%237b4a2a%22%3E%3Cpath d=%22M8 56C4 48 10 42 18 42H46C54 42 60 48 56 56Z%22/%3E%3Cpath d=%22M14 43C11 35 17 30 24 30H40C47 30 53 35 50 43Z%22/%3E%3Cpath d=%22M22 31C20 24 25 19 31 18C33 14 32 10 29 7C38 9 44 15 42 22C45 25 44 29 42 31Z%22/%3E%3C/g%3E%3Ccircle cx=%2226%22 cy=%2246%22 r=%223.4%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2238%22 cy=%2246%22 r=%223.4%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, sade, sabah kahvesi yanında çözülen gazete bulmacası
+   IDEA: gazetenin bulmaca köşesi; beyaz kağıt, ince çizgiler, tek renk vurgu
+   PICTURE: oyun tahtasının kendisi; harf kareleri alt alta, en altta hedef KAKA
+   COLOUR and TYPE: beyaz zemin, siyah mürekkep, KAKA'ya oturan harf için koyu kahve, değişen harf için açık bej; DM Sans
+   LAYOUT: ortalanmış dar sütun, ince başlık çizgisi, altta sabit klavye */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1a1714,#f2efe9);--soft:light-dark(#87807a,#9a938c);
+--line:light-dark(#dcd8d2,#3a3633);--box:light-dark(#ffffff,#141312);
+--hit:light-dark(#7b4a2a,#a86b42);--chg:light-dark(#efe7d8,#3b3128);--chgb:light-dark(#b9a98d,#7d6a52);
+--red:light-dark(#b53a26,#ff8a70);--key:light-dark(#e9e6e1,#3a3633);--inv:light-dark(#ffffff,#141312)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{display:flex;align-items:center;gap:4px;padding:6px max(3vw,10px);border-bottom:1px solid var(--line)}
+h1{font:800 28px/1 "DM Sans",system-ui,sans-serif;margin:0;flex:1;letter-spacing:-.8px}
+h1 small{font-weight:400;font-size:14px;color:var(--soft);margin-inline-start:8px;letter-spacing:0}
+.ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;font-weight:800;font-size:18px;border-radius:50%}
+.ib svg{width:22px;height:22px}
+.mode{display:flex;justify-content:center;gap:20px;padding:8px 0 0}
+.mode button{min-height:36px;border:0;background:none;font-size:14px;font-weight:600;color:var(--soft);border-bottom:2px solid transparent;padding:0 2px}
+.mode button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+main{flex:1;overflow-y:auto;padding:8px max(3vw,12px) 8px}
+.board{max-width:300px;margin:0 auto}
+.sheet{padding:3px 0}
+.lab{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;margin-bottom:3px}
+#chain .lab{display:none}#chain .sheet:first-child .lab{display:flex}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.t{aspect-ratio:1;max-height:62px;display:grid;place-items:center;font:800 clamp(24px,7vw,30px)/1 "DM Sans",sans-serif;background:var(--box);border:2px solid var(--line)}
+#chain .t{border-color:transparent;background:var(--key)}
+#chain .t.c{background:var(--chg);border-color:var(--chgb)}
+#chain .t.g,.goal .t{background:var(--hit);border-color:var(--hit);color:#fff}
+.t.cur{border-color:var(--soft)}
+.t.f{border-color:var(--ink);animation:pop .1s}
+.input.bad{animation:shake .35s}
+@keyframes pop{50%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.goal{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.say{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 6px;min-height:58px}
+.kaki{width:54px;height:54px;flex:none;display:block}
+.kaki svg{width:100%;height:100%;overflow:visible}
+.kaki.hop{animation:hop .45s}
+@keyframes hop{30%{transform:translateY(-8px) scaleY(1.05)}60%{transform:translateY(0) scaleY(.92)}}
+.msg{position:relative;font-weight:600;font-size:15px;line-height:1.3;border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:240px}
+.msg::before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:10px;background:var(--bg);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.msg:empty{display:none}
+.dk{display:flex;justify-content:center;margin:-4px 0 6px}.dk .kaki{width:92px;height:92px}
+.msg.err{color:var(--red)}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.tb{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;font-weight:600;font-size:14px}
+.tb:disabled{opacity:.4;cursor:default}
+.kb{padding:6px 4px max(8px,env(safe-area-inset-bottom));max-width:500px;width:100%;margin:0 auto;user-select:none}
+.kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+.k{flex:1;max-width:44px;height:56px;border:0;border-radius:5px;background:var(--key);font:600 18px "DM Sans",sans-serif;padding:0;touch-action:manipulation}
+.k:active{opacity:.7}
+.k.w{max-width:66px;flex:1.5;font-size:13px;font-weight:800}
+.ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 75%,transparent);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.dlg{background:var(--bg);border:1px solid var(--line);border-radius:10px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:24px 22px;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.dlg h2{font:800 26px/1.1 "DM Sans",sans-serif;margin:0 0 10px;letter-spacing:-.5px}
+.dlg p{margin:0 0 10px}
+.x{position:absolute;top:8px;right:8px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:800;margin:8px 0 12px}
+.ex span{border:1px solid var(--line);padding:2px 8px;letter-spacing:1px}
+.ex b{color:var(--hit)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;margin:10px 0 16px}
+.stats b{display:block;font:400 32px/1.1 "DM Sans",sans-serif}
+.stats span{font-size:12px;line-height:1.2;display:block}
+.bars div{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:4px}
+.bars i{display:block;height:20px;background:var(--soft);color:var(--inv);font-style:normal;font-weight:800;text-align:right;padding:0 6px;min-width:22px;font-size:13px;line-height:20px}
+.bars i.me{background:var(--hit);color:#fff}
+.bars em{width:70px;font-style:normal;text-align:right;flex:none}
+.big{font:800 40px/1 "DM Sans",sans-serif;margin:4px 0 6px}
+.path{font-weight:600;color:var(--soft);margin-bottom:12px;overflow-wrap:anywhere}
+.cta{min-height:48px;width:100%;border:0;border-radius:24px;background:var(--ink);color:var(--inv);font-weight:800;font-size:16px;margin-top:6px}
+.note{font-size:13px;color:var(--soft);margin-top:12px}
+.lab2{font-size:12px;font-weight:800;text-transform:none;margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:680px){.t{max-height:48px;font-size:24px}.k{height:48px}}
+.t.hint{border-style:dashed;border-color:var(--hit)}
+.board{position:relative}
+.pic{position:absolute;left:calc(100% + 18px);top:40px;width:130px;border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:center;background:var(--bg);font-size:13px;color:var(--soft);line-height:1.3;opacity:0;transform:translateY(8px) rotate(-3deg);transition:.35s;pointer-events:none}
+.pic.on{opacity:1;transform:none}
+.pic .em{font-size:64px;line-height:1.1;display:block;margin-bottom:6px}
+.pic svg{width:84px;height:84px;display:block;margin:0 auto 6px;color:var(--ink)}
+@media(max-width:620px){.pic{position:static;width:auto;display:none;align-items:center;gap:12px;text-align:left;margin:12px auto 0;max-width:300px;transform:translateY(8px)}.pic.on{display:flex}.pic .em{font-size:44px;margin:0}.pic svg{width:52px;height:52px;margin:0;flex:none}}
+.fx{position:fixed;top:-40px;font-size:26px;pointer-events:none;z-index:20;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.msg.fun{color:var(--hit);font-size:16px;font-weight:800;animation:pop .25s}
+.alt{font-size:13px;color:var(--soft);margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.fx{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Kakadle<small id="num"></small></h1>
+<button class="ib" id="bHelp" aria-label="Nasıl oynanır">?</button>
+<button class="ib" id="bStats" aria-label="İstatistikler"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg></button>
+</header>
+<div class="mode"><button id="mDaily" aria-pressed="true">Günün kelimesi</button><button id="mFree" aria-pressed="false">Serbest mod</button></div>
+<main>
+<div class="board">
+<div id="chain"></div>
+<div class="sheet"><div class="lab"><span id="stepLab">Sıradaki kelime</span></div><div class="row input" id="inp"></div></div>
+<div class="goal"><div class="lab"><span>Hedef</span></div>
+<div class="row" id="goalRow"></div>
+</div>
+<div class="say"><span class="kaki" id="kaki" aria-hidden="true"></span><div class="msg" id="msg" role="status" aria-live="polite"></div></div>
+<div class="tools"><button class="tb" id="bUndo">Geri al</button><button class="tb" id="bHint">İpucu</button><button class="tb" id="bGive">Pes et</button><button class="tb" id="bNew" hidden>Yeni kelime</button></div>
+<div class="pic" id="pic" aria-live="polite"></div>
+</div>
+</main>
+<div class="kb" id="kb"></div>
+
+<div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-labelledby="hH"><button class="ib x" data-close aria-label="Kapat">×</button>
+<div class="dk"><span class="kaki" id="kakiHelp"></span></div>
+<h2 id="hH">Nasıl oynanır?</h2>
+<p>Selam, ben <b>Kaki</b>! Her adımda <b>tek harf</b> değiştirerek <b>KAKA</b>'ya ulaş. Her adım gerçek bir kelime olmalı. Ne kadar az adım, o kadar iyi.</p>
+<div class="ex"><span>MASA</span>→<span><b>K</b>ASA</span>→<span>KA<b>K</b>A</span></div>
+<button class="cta" data-close>Başla</button>
+<p class="note">Her gece 00:00'da yeni kelime. Kelimeler TDK tabanlı açık kaynak listelerden.</p></div></div>
+
+<div class="ov" id="ovStats"><div class="dlg" role="dialog" aria-labelledby="sH"><button class="ib x" data-close aria-label="Kapat">×</button>
+<div id="res"></div>
+<h2 id="sH">İstatistikler</h2>
+<div class="stats" id="stGrid"></div>
+<div class="lab2">En kısa yola göre adım farkı</div>
+<div class="bars" id="bars"></div>
+<p class="note" id="yest"></p>
+<p class="note" id="next"></p></div></div>
+
+<script>
+{
+const WORDS=new Set("abat abes abis abla abli abra abuk abus acar acem acep acil aciz acul acun acur acve acyo adak adam adap aday adaş adcı adem adet adil adli adlı adıl adım afak afal afat afet afif afis afiş agah agel agop aguş ahar ahdi ahir ahit ahiz ahır ahşa aile ajan ajur akak akar akaç akik akil akim akis akit akli aklı akma akne akor akse aksi aksu akur akut akva akça akçe akıl akım akın akış alan alay alaz alem alet alev alfa algı alil alim allı alma alpu alto altı alçı alık alım alın alıç alış amal aman amaç amca amel amfi amil amin amip amir amit amma amme amor amut anal anam anaç anca anif anka anma anne anot anut anüs anık anıt anız aort apak apaz apaş apel apre apse apış araf arak aral arap araz araç arda argo arif arka arlı arma arpa arsa artı aruz arya arzu arık arız arış arşe asal asap asar ases asil asit askı asla asli asma asri asya asık asıl asım asır atak ataş ateh atel ateş atik atkı atlı atma atol atom atçı atıf atık atıl atım atış aval avam avar avaz avcı avlu avro avuç ayak ayal ayan ayar ayaz ayaş ayet ayin ayla aylı ayma ayna ayni aynı ayol ayrı ayva ayça ayık ayın ayıp ayıt azap azar azat azca azel azil azim azit aziz azma azol azot azık azış açan açar açkı açma açık açım açıt açış ağaç ağcı ağda ağlı ağma ağrı ağsı ağıl ağım ağın ağır ağıt ağız ağış aşar aşir aşma aşoz aşçı aşık aşım aşıt baba babi baca bacı bade badi baht baki baks bakü bakı bala bale balo bana bani bank bant bara bari bark baro barı bask bası bati batı bayi baza bazı bağa bağı bebe beis beka bela beli bent bere beri berk besi beta beti beze bezm biat bibi bide biga bile bili bina bini bira biri biye bize bişi blok blum bluz blöf boca boci boks bolu bone bono bora boru borç borş boya boza boğa breş brik brit briz briç brom broş brüt buat buca buji buke bula buna bura burs buru burç buse buut buğu böce böcü böke böle bölü börk büfe büro büst büve büyü caba cadı caiz caka cali cami cana cani cari cart cebe cedi cefa ceht celi celp cemi cenk cerh ceza cezp cici cide cife cila cilt cima cins cips ciro cuma cura cönk cüce cüda cüzi cıda cılk cırt cıva dadı daha dahi daim dair dama dana dane dang dank dans dara darp daru darı data dava daye dayı daği debi dede defa defi defo deha deli delk deme demo deni denk depo dere deri derk ders dert derz derç deva deve deyi diba dide dimi dine dini dink dinç diri disk diva diya diye dize dizi dişi doku dolu done dore doru dost doğa doğu dram dren dreç drog duba dudu duka duma duru duyu dört düet dürü düse düve düze düğü ebat ebet ebru ecel ecir ecza edat edep eder edik edim edip edna efor ehem ehil ehli ekim ekin ekip ekit ekli ekme ekol ekru eksi ekti ekşi elan elci elde elek elem elif elik elim elit elli elma elti elçi eman emay emek emel emen emet emeç emik emin emir emiş emme emmi enam enek enez enik enir enli ense enva eper epey epik erat erce erek eren ergi erik eril erim erin eriş erke erme eros erte eruh esas esef esen eser esik esim esin esir esiş eski esma esme esna esre etap etek eten eter etik etil etki etli etme etol etçi etüt etüv evce evci evet evin eviç evla evli evre eyer eyüp ezan ezel ezgi ezik ezme eğer eğik eğil eğim eğin eğir eğiç eğiş eğme eğri eğsi eşek eşey eşik eşit eşli eşme eşya faal fabl faik fail faiz fakr faks fani fare fark fars farz faul fava faça feci feda feke felç fena fent feri fert ferz ferç fevk fevt fevç feza fide fiil file film filo fink fino fire fişe flam flaş flit flok flor floş flüt fobi folk font fora form fors fota foto foya foça foşa frak fren frer friz fuar fule futa fötr füme fürs füru füze fırt fıçı gabi gaco gacı gaga gahi gaip gala gale gali gama gana gang gani gard gark garp gasp gato gaye gayr gayz gaza gazi gebe gece geda gele gemi gene genç geri getr gezi geçe gibi gidi gine gişe golf gonk gram grek gren gres grev gril grip grup guaj gurk guru guşa göce göle gömü gönç göre görk görü göze göçü güce gücü güdü güme günü güre gürz güve güya gıda gıgı gına gırt hacı hadi hafi hail hain haiz haje haki hala hale hali halk halt halı hami hamt hane hani hara hare harf harp hars hart harç hasa hata hava havi haya haza haşa heba hece hela hele herk hibe hile hint hiza hişt hobi hoca hona hopa hora hoşt huda huni huri hurç huşu höst hüda hüma hınk hınç hırs hırt iade iane iare iaşe ibda ibik ibis ibiş ibne ibra ibre icap icar icat icaz icma icra idam idea idil idol ifna ifta ifşa iglu iham ihya ikaz iken ikiz ikna ikon iksa ikta ilah ilam ilan ilaç ilca ilek ilga ilgi ilik ilim iliç ilke illa ille illi ilme ilmi ilçe imaj imal imam iman imar imdi imge imha imik imla imza inak inal inam inan inat ince inci indi inek ineç inha inik iniş inme inti inşa ipek ipka ipsi ipçi iran irap irat irca irin iris irsi isal isim isli isot itap itfa itiş itki itme itçe ivaz ivgi ivme iyon iyot izah izam izan izaz izaç izbe izci izge izin içel içim için içit içiş içki içli içme içre iğci iğde iğne işar işba işbu işli işte işve işçi jale janr jant jest jile jips judo juro jöle jüri kaba kabe kadı kafa kafe kafi kail kaim kain kaka kala kale kalp kama kame kamp kamu kana kani kano kant kanı kaos kapı kara kare kari karo kars kart karı kasa kase kask kast kati katı kavi kaya kayı kaza kazı kaça kaçı kaşe kebe kedi kefe keka keke kele keme kene kent kere kerh kese kesi kesp kete keza keçe keçi kile kilo kils kimi kipe kira kist kivi kiğı kişi klan klas klik klip klon klor kloş klüz koca kofa koka koku kola koli koma komi koni kont konu konç kora kore koro kort koru kosa kota kova koyu koza koçu koşa koşu kral krem krep kreş kriz krom kron kros kufi kuhi kuka kula kule kulp kulu kuma kunt kupa kura kurs kurt kuru kutu kuut kuyu kuzu kuğu kuşe köle köre köse kötü köşe köşk küba küfe kült küme künh künk küpe küre kürk kürt küsü kına kırk kırç kısa kıta kıya kıyı kığı laik lain laka lake lala lale lama lame lapa larp laso lata lava layt laza laşe leke lenf lens leva leçe lice liet lift liga lika lime link linç lira lise liva lobi loca loda logo lolo lort lota loça luti lutr lüks lüle maaş mail main maki mala mali malt malç mama mana mani mano mapa marj mark marn mars mart marş masa mask maun mavi maya mayi mayo mazi mazı maça maço maşa meal mega meke meme meni menü mera meri mert mesh mest meta mevt meze meşe meşk miat mide midi mihr mika mine mini mink mira miri misk miso miza miço moda moka mola mont morg mors muaf mudi muin muit murt murç muta muti muço müft müge mülk mürt müze naat naaş nafi naif nail naip nale name nane nara narh nato nazi naşi nebi nece neci neft nema nemf nene neon nere nesi neva nezt neşe nice nida nine nisa nite niye niza noel norm nota nova nötr nüks nüve obez obje obua obur obüs ocak odak odun ofis ojit okar okey okka okul okur okçu olay oldu oley olgu olma olta oltu oluk olur oluş omca omur omuz onar onat onay onca onda onlu onma onum onur opak opal opus orak oral oran ordu orsa orta orun oruç orya otağ otel otlu otsu otuz otçu oval ovma oyma oysa oyuk oyum oyun oyuş ozan ozon oğan oğul oğuz paha pakt pala palu pano papa para pare park pars paso pata pati paye pazı paça paşa peki pena peni pens pepe peri pert peru peso pest peyk peçe pide pike piko pili pipi pipo pire pisi pist pişi pişt plaj plak plan polo popo posa post pota poşu pres prim priz puan puhu puma punt punç pupa puro pusu puşt püre pışt raca raci raht raks rakı rami ramp rant rast rate razı raşe raşi reel reha reis reji remi renk repo rest reva revü reye reze rica rika rina ring rint risk riya rize roba roda roka roma rota roza roze ruam ruba ruhi rulo rumi rupi röle rücu rüku rüya rüşt rıza saat saba sabi sabo sade safi sagu saha sahi sahn saik sair saka sake saki sako sala salt salı sami sana sanı sapa sara sarf sari sarp sarı sası satı sava saya saye sayı saçı sağı seci seda sefa seki seks sela sele selp sema seme semt sena sene sent sepi sera sere serf seri sert sevi sevk seza sezi sezü seçi sili silo sima sine sini sirk site siya size skeç skif skor slap slav slip smaç snop soba sobe soda sofa sofi sofu soku solo soma sone sopa soru sota sote soya spor spot staj star stat sten step ster stil stok stop stor sual sucu sufi sulh sulp sulu suma suna suni sunu sura sure suşi söbe söke sörf söve süet süit süje sülf süne süre sürç sürü sıdk sıkı sıla sıma sıpa sıra sırf sırp sırt sıva sıvı sızı sığa taam taat taba tabi tabl tabu taht taka takt takı tali talk tamu tane tank tanı tapa tapi tapu tapı tarh tart tarz tasa taun tava taya tayf tayt taze tazı tefe tehi tein teke tela tema tepe tepi tere terk ters test teyp teşt tifo tike tipi tipo tire titr tofu togo toht toka topu tork tost toto trap tras tren trio trok trol trup trük tuba tulu tump tunç tura turp tutu tuva tuşe töre tülü türe türk tüyo tüze tını tıpa tırt ucuz ufak ufki ufuk uful uhde ukba ukde ulah ulak ulam ulan ulaç ulaş ulum ulus ulvi umar umde umma umre umum umur umut umuş uncu unsu uran uray urba urla uruk urup uslu usta usul usçu utku utlu utma utçu uyak uydu uyku uyma uyum uyur uyuz uzak uzam uzay uzun uzuv uzvi uçak uçar uçlu uçma uçuk uçun uçuş uğra uğru uğur uğut uşak vaat vaaz vade vadi vaha vahi vaiz vaka vaki vaks vale valf vali vals vamp vana vasi vasl vazo veba veca vect veda vefa veli vena vere veri veto veya vida vido vinç vira virt viya vize vole voli volt vuku vuru yaba yafa yahu yaka yakı yalı yama yani yapı yara yarı yasa yatı yave yaya yazı yağı yaşa yedi yeis yeke yele yeme yeni yeti yine yoga yogi yoma yont yuha yuka yuma yuna yurt yuva yöre yüce yıkı yısa yıva zaaf zade zail zait zamk zapt zara zarf zati zayi zaza zeka zeki zerk zevk zevç zift zile zili zina zira ziya zoka zona zonk zula züht zınk zırh çaba çakı çalı çapa çare çark çatı çaça çağa çeki çene çenk çeri çete çeçe çift çile çine çini çipo çise çita çiti çivi çizi çoğu çucu çuha çuka çıkı çıma çıpa çıra çıta çığa öbek öbür ödem ödev ödül ödün öfke ökse ökçe öküz ölet ölme ölçü ölük ölüm ölüş ömür önce öncü önel önem öpme öpüş örek ören örfi örge örgü örme örtü örük örüm örüş ötme ötre ötüş öveç övgü övme övüş öykü öyle özek özel özen özet özge özgü özlü özne özür özüt öçlü öğle öğün öğür öğüt öşür ücra ülen üleş ülke ülkü ülüş ümit ümmi ümük ünik ünlü ünye ürat ürem ürkü ürün üste ütme üvey üvez üzgü üzme üzüm üçer üçlü üçüz üşme ıhma ılık ılım ırak ırki ırıp ıska ısıl ısın ıtri ıtır ığıl ışkı ışık ışıl ışın şaft şair şaka şaki şale şali şalo şalt şama şano şans şarj şark şart şase şasi şato şavk şayi şaşı şeci şelf şema şems şeni şerh şeri şerç şevk şeyh şiar şifa şiir şike şile şilt şirk şist şita şive şişe şoke şolo şort şose şube şufa şule şuna şura şuur şüyu şıra".split(" "));
+const STARTS="kedi balo kriz ceza genç kuru lise vali mola konu film hint sırf veri dizi kent ince soru defa zevk kırk salı batı kutu farz kilo sent dert deri geri bela sırt katı hale daha fare beri papa köle feda boks rüya diri kurt ders sene abla dava gece tane hile bira renk koru aile yurt şans şart hata yuva hava borç mini sert veda gemi bari doğu feci denk sıvı tarz çatı halt kişi sıkı sörf kore şişe seri bina leke zira maaş kere fark sarı moda mide mars yazı iade terk felç keçi park zeki hadi deli saat rica dolu boya yarı mavi fena cadı doğa cuma halk füze kont taze dost sayı razı cüce çare hain yüce tura kapı yeni dans depo sade çete boğa iğne süre test dört yedi grup ters sürü gezi risk koyu dede sıra dişi mart peri".split(" ");
+const COMMON=new Set("abla abuk acil aciz adam aday adem adet adil adli adlı adım afet ahır aile ajan akar akli aklı aksi akut akıl akım akın alan alay alem alet alev alfa alma altı alım alın alış aman amaç amca amin amir amma anal anam anca anka anma anne anıt arap araç arda argo arka artı arzu asil asit asla asma asya asık asıl atak ateş atlı atma atom atık atım atış avcı avro avuç ayak ayar ayin ayna ayni aynı ayrı ayık ayın ayıp azar azat aziz açan açar açma açık açım ağaç ağda ağrı ağır ağız aşar aşçı aşık baba baca bale balo bana bank bant bara bari barı batı bazı bağı bebe bela bere beri beta bile bina bini bira biri bize blok blöf boks bono bora boru borç boya boğa buna burs büfe büro büyü cadı cami cana cani cebe ceza cici cilt cins cips cuma cüce dadı daha dahi daim dair dana dane dank dans data dava dayı dede defa deha deli deme denk depo dere deri ders dert deve dimi dine dini diri disk diye dize dizi dişi doku dolu dost doğa doğu dram dört eder edip edna ekim ekip eksi ekti ekşi elde elim elit elli elma elçi emek emin emir emme epey eren erik erin esas esen eser esir eski etek etik etki etli etme evet evin evli ezik eğer eğil eğri eşek eşit eşya faal fail faiz faks fare fark farz faul feci feda felç fena film filo flaş flüt form fren füze fırt fıçı gabi gaga gale gama gasp gaza gazi gebe gece gemi gene genç geri gezi geçe gibi gidi gine golf gram grev grip grup guru göle göre göze güce gücü günü güya gıda gına hacı hadi hain hala hale hali halk halt halı hani hara hare harf harp hart hata hava heba hele hile hint hobi hoca hırs iade ibne icat icra idam ifşa iken ikiz ikna ilan ilaç ilgi illa ilçe imaj imal iman imdi imha imza inan inat ince inci indi inek iniş inme inşa ipek iran iris isim itiş itme izah izci izin içim için içki içme iğne işte işçi jest jöle jüri kaba kafa kafe kaka kala kale kalp kamp kamu kana kano kanı kaos kapı kara kare kart karı kasa kase kask kast kati katı kaya kaza kazı kaça kaçı kedi kent kere kese keza keçi kilo kimi kira kişi klan klas klon koca koku kola koli koma kont konu kore koro koru kova koyu koçu koşa koşu kral krem krep kriz kron kule kuma kupa kurt kuru kutu kuyu kuzu kuğu köle kötü köşe küba küpe küre kürk kırk kısa kıta kıyı lake lama lapa leke lens lime link linç lira lise lobi lüks maaş mail mala mali mama mani mark mars mart marş masa mavi maya mayo maça maço meme menü mert meşe mide mika mine mini mira moda mola mont morg muaf mülk müze nail nane nato nazi nesi neşe nice nine niye noel norm nota nova obje ocak odak odun ofis okey okul okur olay oldu oley olma olta olur omuz onay onca onda onur oral oran ordu orta otel otuz oval oysa oyum oyun oğul paha papa para park paso paşa peki peni pepe peri peru pike pili pire pisi pist plaj plak plan polo popo post puan puro pusu puşt razı reis renk rica rika ring risk roma rota rulo rupi rüya rıza saat sade saha sahi sake saki salt salı sana sara sarf sarı sayı saçı sağı seks sene sent sera seri sert sevk sine sini sirk site size skor soda solo sopa soru soya spor spot staj star stil stok stop sulu suna suni sunu suşi sörf süre sürü sıkı sıra sırf sırp sırt sıvı tabi taht talk tane tank tanı tart tarz taze teke tema tepe terk ters test tipi topu tost toto tren trol tura turp türk tüyo ucuz ufak ulan ulaş ulus umut uslu usta usul uydu uyku uyum uyur uyuz uzak uzay uzun uçak uçar uçlu uçma uçuk uçuş uğra uğur uşak vaat vaaz vadi vaiz vaka vale vali vals vazo veba veda veli veri veya vida vinç vize yahu yaka yani yapı yara yarı yasa yaya yazı yağı yaşa yedi yeme yeni yine yoga yurt yuva yüce zapt zarf zeka zeki zevk zili zina zira zırh çaba çalı çare çatı çeki çene çete çift çita çivi çoğu öbür ödev ödül ödün öfke öküz ölme ölçü ölüm ömür önce öncü önem örgü örtü övgü öykü öyle özel özen özet özgü özür öğle öğün öğüt ücra ülke ümit ünlü ürün üste üvey üzme üzüm üçlü ılık ışık ışıl ışın şair şaka şans şarj şart şato şeyh şifa şiir şişe şoke şort şube şuna".split(" "));
+const AL="abcçdefgğhıijklmnoöprsştuüvyz",VOW="aeıioöuü";
+const T="kaka",LAUNCH=Date.UTC(2026,11,8),KEY="kakadle-v1";
+const up=s=>s.toLocaleUpperCase("tr");
+const low=s=>s.replace(/I/g,"ı").replace(/İ/g,"i").toLocaleLowerCase("tr");
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+// İpucu çizimleri: kelime -> emoji (kasa için özel çizim)
+const EMO={abla:"👩",aile:"👨‍👩‍👧",baba:"👨",bale:"🩰",balo:"💃",bina:"🏢",bira:"🍺",boks:"🥊",boya:"🎨",boğa:"🐂",cadı:"🧙",ceza:"🟥",cuma:"🕌",dana:"🐄",dans:"🕺",dede:"👴",deli:"🤪",depo:"🏭",dere:"🏞️",ders:"📚",doku:"🧵",dolu:"🌨️",doğa:"🌳",dört:"4️⃣",fare:"🐭",film:"🎬",füze:"🚀",gazi:"🎖️",gece:"🌙",gemi:"🚢",gezi:"🧳",grip:"🤧",grup:"👥",hava:"⛅",hile:"🃏",iğne:"🪡",kafa:"🗣️",kale:"🏰",kano:"🛶",kapı:"🚪",kare:"⬛",kart:"💳",kase:"🥣",kask:"⛑️",kaya:"🪨",kaza:"💥",kedi:"🐱",keçi:"🐐",kilo:"⚖️",kira:"🔑",kişi:"🧍",koca:"🤵",koku:"👃",kola:"🥤",koma:"🏥",kore:"🇰🇷",kurt:"🐺",kutu:"📦",küre:"🌍",kürk:"🧥",lama:"🦙",lapa:"🍚",lise:"🎒",maaş:"💸",mavi:"🔵",mide:"🤢",mini:"🤏",moda:"👗",para:"💵",park:"🛝",peri:"🧚",rüya:"💭",saat:"⌚",saha:"🏟️",sake:"🍶",sarı:"🟡",sayı:"🔢",sera:"🌱",soru:"❓",soya:"🫘",sörf:"🏄",sürü:"🐑",sıvı:"💧",test:"📝",yaka:"👔",yara:"🩹",yazı:"✍️",yedi:"7️⃣",yuva:"🪺",yeni:"🆕",zeki:"🧠",zeka:"🧠",çatı:"🏠",çete:"🦹",şaka:"🤡",şişe:"🍾",şans:"🍀",kama:"🗡️",kene:"🕷️",kivi:"🥝",lava:"🌋",mask:"🎭",pide:"🫓",sofa:"🛋️",tava:"🍳",tazı:"🐕",vana:"🚰",çakı:"🔪",roka:"🥬",moka:"☕",pala:"⚔️",file:"🥅",vaka:"🦠",saka:"🐦",taka:"⛵",kuka:"🧶",kara:"⚫",masa:"🍽️",kalp:"❤️",kral:"🤴",kuzu:"🐑",kurs:"🧑‍🏫",bebe:"👶",nane:"🌿",tuna:"🐟",kazı:"⛏️",yama:"🧩",lale:"🌷",kaşe:"💊"};
+const KASA='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M10 50h44l-4-18H14z"/><path d="M8 50h48v6H8z"/><rect x="18" y="12" width="28" height="12" rx="2"/><path d="M32 24v8"/><path d="M22 38h4M30 38h4M38 38h4M22 44h4M30 44h4M38 44h4"/><path d="M24 18h8"/></svg>';
+const picFor=w=>w==="kasa"?KASA:EMO[w]?`<span class="em">${EMO[w]}</span>`:"";
+
+// Esprili tepkiler
+const J={
+ rare:["Lağımın derinlerinden!","Bu kelimeyi sifonun dibinden mi çıkardın?","Sözlük bile şaşırdı!","Nadir parça! Müzeye kaldırıyoruz.","Vay, kütüphane faresi!","{w} mi? Bunu TDK bile unutmuştu","Kanalizasyon arkeoloğu iş başında","Bu kelime en son Osmanlı'da kullanıldı","Altın külçe gibi kaka buldun","Sözlüğün tozlu sayfalarından, sıcak sıcak!","Edebiyat öğretmenin gurur duydu","{w}! Kelime avcısı mısın nesin","Bu kelimeyi sadece sen ve birkaç profesör biliyor","Nadir bir tortu tespit edildi","Bunu kimse beklemiyordu, sifon bile","Vay be, ansiklopedi yutmuş","Lağım faresi seviyesi: uzman","Derin kazdın, derin kokuyor","Sözlükte saklanıyordu, yakaladın","{w}... Anlamını biliyor musun bari?"],
+ absurd:["Boktan!","Klavyeye mi oturdun?","Bunu kediye mi yazdırdın?","Bu deneme sifonu tıkadı.","Ciddi misin?","Bu kelime değil, bu bir hıçkırık","Tuşlara rastgele vurmak strateji değil","Kaka bile bundan daha anlamlı","Bu harfler kavga mı ediyor?","Bunu sesli okumaya çalıştım, dilim düğümlendi","Elin ayağına mı dolandı?","{w}? Bunu ancak bir uzaylı söyler","Klavyen hapşırdı galiba","Bu denemeyi direkt sifona yolluyorum","Ne bu, şifre mi?","Bu deneme kokuyor, hem de kötü","Sabah sabah içtin mi sen?","Harf salatası sipariş etmemiştik","Bunu yazan parmaklar utansın","Papağan bile daha mantıklı konuşur"],
+ nope:["{w} sözlükte yok","{w} diye bir kelime yok, olsa olsa gaz sesi","{w}? TDK kapıdan çevirdi","{w} geçersiz, tekrar ıkın","{w} mi? Uydurma, hem de mis kokulu","Sözlüğü üç kere taradım, {w} yok","{w} bir kelime olsaydı ben de sevinirdim","{w}: kulağa hoş geliyor ama değil","Güzel deneme, ama {w} gerçek değil","{w}? Anneannem bile bilmiyor","{w} kelimesi ancak senin hayal dünyanda var","{w} yok. Belki 2050'de eklerler","Bunu bir sözlüğe öner, ama şimdilik olmaz","{w}... yok, gaz olmuşsun","{w} sözlükte değil, tuvalette bile değil","Hayır. {w} değil. Asla.","{w} diye bir şey duymadım, sen de duymadın","{w}? Kafanı sifona mı soktun?"],
+ two:["Yavaş! Tek harf, tek harf.","Bir seferde bir harf, acele işe kaka karışır.","Tek harf değiştirebilirsin","Hop hop, sadece bir harf!","İki harf birden mi? Bu kabızlığın tam tersi","Açgözlülük yok, tek harf","Kural basit: tek harf. Sen basit değilsin.","Bir harf değiştir, gerisi sabır","Aceleyle sıçan... neyse, tek harf","Bir harf diyorum, harfler kaçmıyor"],
+ same:["Aynı kelime bu, bir harfi değiştir","Kopyala yapıştır mı yaptın?","Hiçbir şey değişmedi, sen de değişmedin","Bu kelimeyi zaten görüyorum, bir harf oynat","Yerinden kıpırdamadın bile"],
+ used:["Bunu zaten kullandın, burası geri dönüşüm değil","Aynı yoldan iki kez geçilmez","Déjà vu! Bu kelimeyi gördük","Bu kelime çoktan sifona gitti","Geri dönmek yok, ileri ileri","Tekrar mı? Kaka bile iki kez gelmez","Bu kelimeyle zaten tanıştık"],
+ short:["Dört harf lazım","Eksik var, dört harf yaz","Dört harf, ne bir eksik ne bir fazla","Kelime yarım kaldı, tıpkı bazı tuvalet ziyaretleri gibi","Biraz daha ıkın, dört harf olsun"],
+ closer:["Koku yaklaşıyor...","Burnuna bir şeyler geliyor","Sıcak, sıcak!","Doğru yoldasın, tuvalet ileride","Güzel hamle","Hissediyorum, yaklaşıyoruz","Kokuyu aldım, devam!","Sifon sesi duyuluyor","İşte bu! Hedef görünüyor","Burnun seni doğru yere götürüyor","Tuvalet kağıdını hazırla","Bağırsaklar harekete geçti","Kaka radarı ötmeye başladı","Pis koku, güzel haber","Doğru istikamet, kaptan","Bu hamle tam kıvamında","Yaklaştın, mis gibi","Ooo, kokusu geldi bile"],
+ last:["Son ıkınma!","Bir adım kaldı, dayan!","Kapının önündesin","Bir harf daha ve rahatlama!","Final geliyor, kağıdı hazırla","Son düzlük! Sifona elini koy","Tuvaletin kapısı aralık","Bu kadar yaklaşıp kaçırma sakın"],
+ away:["Ters yöne sifon çektin","Koku azaldı...","Bu yol biraz dolambaçlı","Uzaklaştın ama pes etme","Pusulayı tuvalete mi düşürdün?","Bu hamle seni kakadan uzaklaştırdı","Geri vites! Ya da devam, sen bilirsin","Tuvalet o tarafta değil","Hava temizlendi, maalesef","Burnun tıkalı galiba","Kaka senden kaçıyor","Yanlış kapı, burası mutfak","Koku kayboldu, iz sür","Biraz geri çekildin, sorun değil"],
+ flat:["Yerinde sayıyorsun","Ne ileri ne geri","Eh, olabilir","Kıpırdadın ama yerinde","Turistik bir tur atıyoruz sanırım","Ne sıcak ne soğuk","Manzarayı mı izliyorsun?","Yol uzun ama keyifli","Ara sokaklardasın"],
+ dead:["Tıkandı! Pompa lazım, geri al","Çıkmaz sokak! Buradan KAKA'ya yol yok","Tıkalı boru! Geri dönmen lazım","Bu kelimeden kakaya yol yok, sifon bozuk","Kabız bir kelime seçtin, geri al","Buradan çıkış yok, tesisatçı çağır"],
+ undo:["Geri aldın, sifon çekildi","Hiç olmamış gibi","Silindi, kimse görmedi","Zaman makinesi çalıştı","Geri vites, temiz sayfa"],
+ autohint:["Zorlandın galiba, kenara bir ipucu bıraktım","Al sana bir ipucu, ama kimseye söyleme","Kıvranıyorsun, yan tarafa bak","İpucu kenarda, utanma"],
+ peek:["Kenardaki ipucuna bak","İpucu kenarda seni bekliyor","Şşş, yana bak"]
+};
+// Karışık torba: aynı şaka tükenmeden tekrar etmez, sıra tarayıcıda saklanır
+const BAG=(()=>{try{return JSON.parse(localStorage.getItem("kakadle-bag"))||{}}catch(e){return{}}})();
+const say1=(k,w)=>{const a=J[k];let b=BAG[k];if(!b||!b.length||b.some(i=>i>=a.length)){b=a.map((_,i)=>i);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}
+  const i=b.pop();BAG[k]=b;try{localStorage.setItem("kakadle-bag",JSON.stringify(BAG))}catch(e){}return a[i].replace("{w}",w||"")};
+
+// BFS
+const dist=new Map([[T,0]]);
+const nb=w=>{const r=[];for(let i=0;i<4;i++)for(const c of AL)if(c!==w[i]){const x=w.slice(0,i)+c+w.slice(i+1);if(WORDS.has(x))r.push(x)}return r};
+{const q=[T];for(let h=0;h<q.length;h++){const u=q[h];for(const v of nb(u))if(!dist.has(v)){dist.set(v,dist.get(u)+1);q.push(v)}}}
+const opts=w=>{const d=dist.get(w);return d==null||d===0?[]:nb(w).filter(v=>dist.get(v)===d-1)};
+const nextStep=w=>{const c=opts(w);return c.find(v=>COMMON.has(v))||c[0]};
+const nextPic=w=>{const c=opts(w);return c.find(v=>picFor(v))||nextStep(w)};
+const bestPath=w=>{const p=[w];while(p[p.length-1]!==T){const n=nextStep(p[p.length-1]);if(!n)break;p.push(n)}return p};
+const WAYS=new Map([[T,1]]);
+const ways=w=>{if(WAYS.has(w))return WAYS.get(w);let s=0;for(const v of opts(w))s+=ways(v);WAYS.set(w,s);return s};
+
+const today=()=>{const s=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const[y,m,d]=s.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-LAUNCH)/864e5)+1};
+let DAY=today();
+const dailyWord=n=>STARTS[((n-1)%STARTS.length+STARTS.length)%STARTS.length];
+
+let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+store.stats=store.stats||{played:0,wins:0,cur:0,best:0,last:0,sumOver:0,diff:{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+
+let mode="daily",G,typed="",fails=0;
+const newGame=(start,n)=>({n,start,chain:[start],hints:0,peeks:0,hintAt:[],peekAt:-1,done:false,gave:false,par:dist.get(start)});
+const loadDaily=()=>{if(!store.daily||store.daily.n!==DAY){store.daily=newGame(dailyWord(DAY),DAY);save()}G=store.daily;G.hintAt=G.hintAt||[];G.peeks=G.peeks||0;if(G.peekAt==null)G.peekAt=-1};
+const freeStart=()=>{const pool=[...COMMON].filter(w=>{const d=dist.get(w);return d>=3&&d<=8});return pick(pool)};
+
+const tile=(ch,cls)=>`<div class="t ${cls}">${ch?up(ch):""}</div>`;
+const wordRow=(w,prev)=>w.split("").map((c,i)=>tile(c,c===T[i]?"g":(prev&&prev[i]!==c?"c":""))).join("");
+const cur=()=>G.chain[G.chain.length-1];
+
+function render(){
+  $("num").textContent=mode==="daily"?"#"+G.n:"serbest";
+  $("mDaily").setAttribute("aria-pressed",mode==="daily");$("mFree").setAttribute("aria-pressed",mode==="free");
+  const ch=G.chain;
+  $("chain").innerHTML=ch.map((w,i)=>`<div class="sheet"><div class="lab"><span>Başlangıç</span><span>En az ${G.par} adımda</span></div><div class="row">${wordRow(w,ch[i-1])}</div></div>`).join("");
+  const done=G.done;
+  $("inp").parentElement.hidden=done;
+  $("stepLab").textContent=ch.length+". adım";
+  const hp=G.peekAt===ch.length&&!done&&hintWord&&(!picFor(hintWord)||fails>=6)?hintPos():-1;
+  $("inp").innerHTML=[0,1,2,3].map(i=>tile(typed[i]||"",(typed[i]?"f":(i===typed.length?"cur":""))+(i===hp&&!typed[i]?" hint":""))).join("");
+  $("goalRow").innerHTML=T.split("").map(c=>tile(c,"")).join("");
+  $("bUndo").disabled=done||ch.length<2;$("bHint").disabled=done;$("bGive").disabled=done;
+  $("bHint").textContent=G.peekAt===ch.length?"Kelimeyi göster":"İpucu";
+  $("bNew").hidden=mode!=="free";
+  renderPic();
+  if(!done)$("inp").scrollIntoView({block:"nearest"});
+}
+let hintWord=null;
+function hintPos(){const w=hintWord,c=cur();if(!w)return-1;for(let i=0;i<4;i++)if(w[i]!==c[i])return i;return-1}
+function renderPic(){
+  const p=$("pic");
+  if(G.done||G.peekAt!==G.chain.length||!hintWord){p.classList.remove("on");return}
+  const art=picFor(hintWord),pos=hintPos()+1;
+  p.innerHTML=art?`${art}Sıradaki kelime bunu andırıyor${fails>=6?`<br><b>${pos}. harf</b> değişecek`:""}`:`<span class="em">🔍</span><b>${pos}. harfi</b> değiştirmeyi dene`;
+  p.classList.add("on");
+}
+// Kaki: oyunun maskotu
+const KAKI_FACE={
+ idle:'<circle cx="26" cy="46" r="3.6" fill="#fff"/><circle cx="38" cy="46" r="3.6" fill="#fff"/><circle cx="26.6" cy="46.6" r="1.8" fill="#1a1714"/><circle cx="38.6" cy="46.6" r="1.8" fill="#1a1714"/><path d="M28 52q4 3 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ happy:'<path d="M23 47q3-4 6 0M35 47q3-4 6 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M27 51q5 6 10 0z" fill="#fff"/><circle cx="20" cy="51" r="2.4" fill="#f29a8a" opacity=".8"/><circle cx="44" cy="51" r="2.4" fill="#f29a8a" opacity=".8"/>',
+ wow:'<circle cx="26" cy="45" r="4.4" fill="#fff"/><circle cx="38" cy="45" r="4.4" fill="#fff"/><circle cx="26" cy="45" r="2.2" fill="#1a1714"/><circle cx="38" cy="45" r="2.2" fill="#1a1714"/><ellipse cx="32" cy="53" rx="2.6" ry="3" fill="#fff"/>',
+ yuck:'<path d="M23 43l5 3-5 3M41 43l-5 3 5 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 53q2-2 4 0t4 0 4 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ sad:'<circle cx="26" cy="47" r="2" fill="#fff"/><circle cx="38" cy="47" r="2" fill="#fff"/><path d="M28 54q4-3 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M41 50q1 3 0 4" stroke="#8fd3ff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ wave:'<circle cx="26" cy="46" r="3.6" fill="#fff"/><circle cx="38" cy="46" r="3.6" fill="#fff"/><circle cx="26.6" cy="46.6" r="1.8" fill="#1a1714"/><circle cx="38.6" cy="46.6" r="1.8" fill="#1a1714"/><path d="M27 51q5 5 10 0z" fill="#fff"/><path d="M55 46q5-6 5-13" stroke="var(--hit)" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="60" cy="31" r="3.4" fill="var(--hit)"/>'
+};
+const kakiSvg=m=>`<svg viewBox="0 0 64 64"><ellipse cx="32" cy="59" rx="22" ry="3" fill="currentColor" opacity=".12"/><g fill="var(--hit)"><path d="M8 56C4 48 10 42 18 42H46C54 42 60 48 56 56Z"/><path d="M14 43C11 35 17 30 24 30H40C47 30 53 35 50 43Z"/><path d="M22 31C20 24 25 19 31 18C33 14 32 10 29 7C38 9 44 15 42 22C45 25 44 29 42 31Z"/></g><path d="M14 52q8-5 18-5M20 39q6-4 12-4M27 27q2-3 6-4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".28"/>${KAKI_FACE[m]||KAKI_FACE.idle}</svg>`;
+const kaki=(m,el=$("kaki"))=>{el.innerHTML=kakiSvg(m);el.classList.remove("hop");void el.offsetWidth;el.classList.add("hop")};
+const say=(t,cls,mood)=>{const m=$("msg");m.textContent=t;m.className="msg"+(cls?" "+cls:"");kaki(mood||(cls==="err"?"sad":cls==="fun"?"happy":"idle"))};
+const bad=(t,cls="err",mood)=>{say(t,cls,mood);const r=$("inp");r.classList.remove("bad");void r.offsetWidth;r.classList.add("bad");fails++;if(fails>=3&&G.peekAt!==G.chain.length)peek(true);else renderPic()};
+
+function burst(chars,n){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  for(let i=0;i<n;i++){const s=document.createElement("span");s.className="fx";s.textContent=pick(chars);
+    s.style.left=Math.random()*100+"vw";s.style.animationDuration=(1.2+Math.random()*1.4)+"s";s.style.animationDelay=Math.random()*.4+"s";s.style.fontSize=(18+Math.random()*18)+"px";
+    document.body.appendChild(s);setTimeout(()=>s.remove(),3200)}
+}
+const absurd=(w,diff)=>diff>=3||![...w].some(c=>VOW.includes(c))||/(.)\1\1/.test(w);
+
+function submit(){
+  if(G.done)return;
+  if(typed.length<4)return bad(say1("short"));
+  const w=typed,prev=cur();
+  let diff=0;for(let i=0;i<4;i++)if(w[i]!==prev[i])diff++;
+  if(diff===0)return bad(say1("same"));
+  if(!WORDS.has(w)&&absurd(w,diff))return bad(say1("absurd",up(w)),"fun","yuck");
+  if(diff>1)return bad(say1("two"));
+  if(!WORDS.has(w))return bad(say1("nope",up(w)),"err","yuck");
+  if(G.chain.includes(w))return bad(say1("used"));
+  const d0=dist.get(prev),d=dist.get(w);
+  G.chain.push(w);typed="";fails=0;
+  if(w===T){say("");finish(false)}
+  else if(d==null)say(say1("dead"),"err");
+  else if(!COMMON.has(w)){say(say1("rare",up(w)),"fun","wow");burst(["✨","💩"],10)}
+  else if(d===1)say(say1("last"),"fun");
+  else say(say1(d0==null||d<d0?"closer":d>d0?"away":"flat"));
+  persist();render();
+}
+function persist(){if(mode==="daily"){store.daily=G;save()}}
+function finish(gave){
+  G.done=true;G.gave=gave;
+  if(!gave)burst(["💩","🧻","✨","🎉"],44);
+  if(mode==="daily"){
+    const s=store.stats;s.played++;
+    if(!gave){s.wins++;s.cur=s.last===G.n-1?s.cur+1:1;s.best=Math.max(s.best,s.cur);s.last=G.n;
+      const over=G.chain.length-1-G.par;s.sumOver+=over;const k=over>=5?"5+":String(over);s.diff[k]=(s.diff[k]||0)+1}
+    else s.cur=0;
+    save();
+  }
+  persist();
+  setTimeout(()=>openStats(true),gave?200:1100);
+}
+function undo(){if(G.done||G.chain.length<2)return;G.chain.pop();G.hintAt=G.hintAt.filter(i=>i<G.chain.length);if(G.peekAt>G.chain.length)G.peekAt=-1;typed="";fails=0;say(say1("undo"));persist();render()}
+function peek(auto){
+  const n=nextPic(cur());if(!n)return say(say1("dead"),"err");
+  hintWord=n;G.peekAt=G.chain.length;G.peeks++;persist();
+  say(say1(auto?"autohint":"peek"),"fun");render();
+}
+function hint(){
+  if(G.done)return;
+  if(G.peekAt!==G.chain.length||!hintWord)return peek(false);
+  const n=hintWord;
+  G.hints++;G.chain.push(n);G.hintAt.push(G.chain.length-1);typed="";fails=0;
+  say("Kelime: "+up(n));if(n===T)finish(false);persist();render();
+}
+let giveArm=0;
+function give(){
+  if(G.done)return;
+  if(Date.now()-giveArm>3000){giveArm=Date.now();$("bGive").textContent="Emin misin?";setTimeout(()=>{$("bGive").textContent="Pes et"},3000);return}
+  $("bGive").textContent="Pes et";finish(true);render();
+}
+
+function shareText(){
+  const steps=G.chain.length-1,rows=[];
+  for(let i=1;i<G.chain.length;i++){const a=G.chain[i-1],b=G.chain[i];
+    rows.push(G.hintAt.includes(i)?"💡💡💡💡":b.split("").map((c,j)=>c===T[j]?"🟫":(c!==a[j]?"🟨":"⬜")).join(""))}
+  const head=mode==="daily"?`Kakadle #${G.n}`:`Kakadle serbest (${up(G.start)})`;
+  const extra=(G.peeks?` · ${G.peeks} ipucu`:"")+(G.hints?` · ${G.hints} kelime açtı`:"");
+  return G.gave?`${head} · pes ettim 🏳️ (en kısa ${G.par})`:`${head} · ${steps} adım (en kısa ${G.par})${extra}\n${rows.join("\n")}\n💩`;
+}
+Object.assign(J,{
+ w0:["Tam isabet! Usta kakacı","Kusursuz! Sifon gururla çekildi","Mükemmel! Bağırsak gibi çalışan bir beyin","Efsane! Kaka ustası unvanını kazandın","Tek seferde tertemiz, alkışlar!","Profesyonel kakacı, imza alabilir miyim?","Hiç ıkınmadan, dümdüz!"],
+ w1:["Çok iyi! Bir tık fazla ıkındın","Az kaldı, yine de mis gibi","Neredeyse kusursuz, bir adım fazladan gezinti","Güzel iş! Bir adımlık sapma affedildi","Harika, sadece bir tur fazla attın"],
+ w2:["Fena değil, biraz gaz yaptın","İki adım fazla, ama varış önemli","Biraz dolandın ama geldin","Orta karar ıkınma, iyi iş"],
+ w3:["Ulaştın sonunda, oh be","Uzun bir seyahatti ama rahatladın","Yolu uzattın ama hedef aynı","Biraz kabız bir oyundu, olsun"],
+ w5:["Uzun yoldan ama vardın","Bütün şehri gezip tuvaleti buldun","Maraton koştun, madalyan kaka","Sonunda! Kağıt bitmek üzereydi"],
+ gave:["Olsun, yarın yine ıkınırız","Pes etmek de bir sanat","Bugün kabızdık, yarın açılırız","Sifonu çektin, yarın yeni gün","Kaka seni yendi, bu sefer"]
+});
+const verdict=o=>say1(o<=0?"w0":o===1?"w1":o===2?"w2":o<=4?"w3":"w5");
+
+function openStats(result){
+  const s=store.stats,r=$("res");
+  if(result&&G.done){
+    const steps=G.chain.length-1,over=steps-G.par,bp=bestPath(G.start).map(up).join(" → "),wy=ways(G.start);
+    r.innerHTML=G.gave
+      ?`<div class="dk"><span class="kaki">${kakiSvg("sad")}</span></div><h2>${say1("gave")}</h2><p>En kısa yol ${G.par} adımdı:</p><div class="path">${bp}</div>`
+      :`<div class="dk"><span class="kaki">${kakiSvg("happy")}</span></div><h2>${verdict(over)}</h2><div class="big">${steps} adım</div><p>En kısa yol ${G.par} adım.${G.peeks?` ${G.peeks} ipucu`:""}${G.hints?`, ${G.hints} kelime açtın`:""}</p>${over>0?`<div class="path">En kısası: ${bp}</div>`:""}`;
+    r.innerHTML+=`<p class="alt">Bugün ${wy} farklı en kısa yol vardı.</p><button class="cta" id="bShare">Sonucu kopyala</button>${mode==="free"?'<button class="cta" id="bAgain">Yeni kelime</button>':""}<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">`;
+    $("bShare").onclick=async()=>{const t=shareText();try{await navigator.clipboard.writeText(t);$("bShare").textContent="Kopyalandı!"}catch(e){const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;border:1px solid var(--line);padding:10px;border-radius:8px";pre.textContent=t;$("bShare").replaceWith(pre)}};
+    if($("bAgain"))$("bAgain").onclick=()=>{close();startFree()};
+  }else r.innerHTML="";
+  const pct=s.played?Math.round(100*s.wins/s.played):0,avg=s.wins?(s.sumOver/s.wins).toFixed(1):"–";
+  $("stGrid").innerHTML=[[s.played,"Oynanan"],[pct+"%","Kazanma"],[s.cur,"Seri"],[s.best,"En iyi seri"]].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join("");
+  const keys=["0","1","2","3","4","5+"],mx=Math.max(1,...keys.map(k=>s.diff[k]||0));
+  const mine=mode==="daily"&&G.done&&!G.gave?(o=>o>=5?"5+":String(o))(G.chain.length-1-G.par):null;
+  $("bars").innerHTML=keys.map(k=>{const v=s.diff[k]||0;return`<div><em>${k==="0"?"Tam isabet":"+"+k}</em><i class="${k===mine?"me":""}" style="width:${8+92*v/mx}%">${v}</i></div>`}).join("")+`<p class="note">Ortalama fark: ${avg} adım</p>`;
+  $("yest").textContent=DAY>1?`Dünün çözümü (#${DAY-1}): ${bestPath(dailyWord(DAY-1)).map(up).join(" → ")}`:"";
+  tick();$("ovStats").classList.add("on");
+}
+function tick(){const now=Date.now(),next=Math.ceil((now+3*36e5)/864e5)*864e5-3*36e5,ms=next-now;
+  const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);$("next").textContent=`Yeni kelimeye ${h} saat ${m} dakika var.`}
+const close=()=>document.querySelectorAll(".ov").forEach(o=>o.classList.remove("on"));
+
+function key(k){
+  if(document.querySelector(".ov.on")){if(k==="esc")close();return}
+  if(k==="enter")return submit();
+  if(k==="back"){typed=typed.slice(0,-1);return render()}
+  if(AL.includes(k)&&typed.length<4&&!G.done){typed+=k;render()}
+}
+const KB=["ertyuıopğü","asdfghjklşi","Ezcvbnmöç⌫"];
+$("kb").innerHTML=KB.map(r=>`<div class="kr">${[...r].map(c=>c==="E"?`<button class="k w" data-k="enter">Gir</button>`:c==="⌫"?`<button class="k w" data-k="back" aria-label="Sil">⌫</button>`:`<button class="k" data-k="${c}">${up(c)}</button>`).join("")}</div>`).join("");
+$("kb").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)key(b.dataset.k)});
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Enter"){e.preventDefault();key("enter")}else if(e.key==="Backspace")key("back");else if(e.key==="Escape")key("esc");
+  else if(e.key.length===1){const c=low(e.key);if(AL.includes(c))key(c)}});
+document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-close]"))close()}));
+$("bHelp").onclick=()=>$("ovHelp").classList.add("on");
+$("bStats").onclick=()=>openStats(G.done);
+$("bUndo").onclick=undo;$("bHint").onclick=hint;$("bGive").onclick=give;
+function startFree(){mode="free";G=newGame(freeStart(),0);typed="";fails=0;hintWord=null;say("");render()}
+$("bNew").onclick=startFree;
+$("mFree").onclick=()=>{if(mode!=="free")startFree()};
+$("mDaily").onclick=()=>{mode="daily";loadDaily();restoreHint();typed="";fails=0;say("");render()};
+function restoreHint(){hintWord=G.peekAt===G.chain.length?nextPic(cur()):null}
+setInterval(()=>{const d=today();if(d!==DAY){DAY=d;if(mode==="daily"){loadDaily();restoreHint();render()}}},30000);
+
+loadDaily();restoreHint();render();kaki("idle");$("kakiHelp").innerHTML=kakiSvg("wave");
+if(!store.seen){store.seen=1;save();$("ovHelp").classList.add("on")}
+}
+</script>
+</body>
+</html>
