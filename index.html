@@ -99,16 +99,16 @@ h1 svg{width:26px;height:26px}
 .tb:hover{background:var(--key)}
 .tb:disabled{opacity:.35;cursor:default;background:none}
 .tb.pr{background:var(--ink);color:var(--inv);border-color:var(--ink)}
-.kb{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px;padding:2px 5px 6px;user-select:none;-webkit-user-select:none}
+.kb{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:4px;padding:2px 3px 6px;user-select:none;-webkit-user-select:none}
 .kl{display:flex;flex-direction:column;gap:5px}
-.kr{display:flex;gap:4px;justify-content:center}
-.k{flex:1;max-width:40px;height:48px;border:0;border-radius:6px;background:var(--key);font:600 17px "DM Sans",sans-serif;padding:0}
+.kr{display:flex;gap:3px;justify-content:center}
+.k{flex:1;max-width:42px;height:48px;border:0;border-radius:5px;background:var(--key);font:600 17px "DM Sans",sans-serif;padding:0}
 .k:active,.k.pr{background:var(--keyh);transform:scale(.94)}
 .ks{display:grid;grid-template-rows:48px 1fr;gap:5px}
 .kdel{border:0;border-radius:8px;background:var(--key);display:grid;place-items:center}
 .kdel svg{width:26px;height:26px}
 .kdel:active{background:var(--keyh)}
-.kgo{border:0;border-radius:10px;background:var(--hit);color:#fff;font:800 17px "DM Sans",sans-serif;letter-spacing:.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.kgo{border:0;border-radius:10px;background:var(--hit);color:#fff;font:800 16px "DM Sans",sans-serif;letter-spacing:.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .kgo small{font-size:10px;font-weight:600;opacity:.8;letter-spacing:0}
 .kgo:active{filter:brightness(1.15);transform:scale(.97)}
 .kgo.ready{animation:ready 1.2s infinite}
@@ -177,8 +177,8 @@ h1 svg{width:26px;height:26px}
 .med b{display:block;color:var(--ink);font-size:12.5px}
 .med .pr{height:4px;background:var(--line);border-radius:2px;margin:4px 6px 0;overflow:hidden}
 .med .pr i{display:block;height:100%;background:var(--hit)}
-.banner{position:fixed;left:50%;top:10px;transform:translate(-50%,-140%);z-index:12;background:var(--bg);border:2px solid var(--gold);border-radius:14px;padding:8px 14px 8px 10px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:92vw}
-.banner.on{transform:translate(-50%,0)}
+.banner{position:fixed;left:50%;top:10px;transform:translate(-50%,calc(-100% - 30px));visibility:hidden;z-index:12;background:var(--bg);border:2px solid var(--gold);border-radius:14px;padding:8px 14px 8px 10px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:92vw}
+.banner.on{transform:translate(-50%,0);visibility:visible}
 .banner .disc{font-size:30px}
 .banner b{display:block;font-size:14px}.banner span{font-size:12px;color:var(--soft)}
 .fx{position:fixed;top:-40px;pointer-events:none;z-index:20;animation:fall linear forwards}
@@ -186,6 +186,9 @@ h1 svg{width:26px;height:26px}
 .fx.up{top:auto;animation:spurt ease-out forwards}
 @keyframes spurt{0%{transform:translate(0,0) scale(.4)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1);opacity:0}}
 .diffs{display:flex;gap:6px}
+.cue{margin:0 auto 10px;max-width:250px;text-align:center;font-size:13px;color:var(--soft);line-height:1.35}
+.cue b{color:var(--ink)}
+.tabs button.new{animation:nodep 1.6s 4}
 @media(max-height:700px){.k{height:44px}.ks{grid-template-rows:44px 1fr}.kbar{min-height:58px}.kaki{width:50px;height:50px}.sign{width:50px;height:50px;font-size:28px}.inrow{grid-template-columns:repeat(4,minmax(0,48px))}.inrow .t{font-size:23px}.wr{grid-template-columns:22px repeat(4,minmax(0,34px)) 22px}.t{font-size:17px}}
 @media(max-height:600px){.tabs button{min-height:28px}.k{height:40px}.ks{grid-template-rows:40px 1fr}.info{padding-top:4px}}
 @media(min-height:780px){.wr{grid-template-columns:22px repeat(4,minmax(0,46px)) 22px}.t{font-size:21px}.inrow{grid-template-columns:repeat(4,minmax(0,60px))}.inrow .t{font-size:28px}.k{height:52px}.ks{grid-template-rows:52px 1fr}}
@@ -307,7 +310,7 @@ const ADD={
  idle:["Uyudun mu kanka?","Hey! Kaki burada bekliyor","Tıkandın mı? Bir ipucu bıraktım","Düşünmek güzel, ama kaka beklemez","Sessizlik... sadece sinekler vızıldıyor","Klavye seni özledi","Bir şeyler yaz, yanlış da olsa olur","Kaki sıkılmaya başladı","Saat tıkır tıkır, kaka yolda","Dalıp gittin, geri gel","Düşünürken ıkınma, rahat ol","Sinekler toplanıyor, acele et"],
  pos:["{n}. harfi değiştirmeyi dene","Bence {n}. harf değişmeli","Sihirli harf: {n}. sıradaki","{n}. harfe bir bak, orada bir şey var"],
  sug:["Mesela {w} olabilir mi?","{w} denesene","Bence {w} fena olmaz","Kaki fısıldıyor: {w}","Aklıma {w} geldi","{w} diye bir yol var gibi","{w}? Bir dene bakalım","Şuna ne dersin: {w}"],
- start:["Hadi bakalım, ilk harfi değiştir","Burnunu hazırla, başlıyoruz","Kaki hazır, sen hazır mısın?","Yeni bir kaka macerası başlıyor","Sifon kolu senin elinde"],
+ start:["Hadi bakalım, bir harf değiştir","Burnunu hazırla, başlıyoruz","Kaki hazır, sen hazır mısın?","Yeni bir kaka macerası başlıyor","Sifon kolu senin elinde"],
  lvl:["Bölüm {n}! Göster kendini","Bölüm {n} açıldı, koku taze","Hazır mısın? Bölüm {n} geliyor","Bölüm {n}: kolay gibi görünür ama..."],
  done:["Bugünkü kakanı yaptın! Bölümlere ne dersin?","Yarın yeni kelime var, şimdilik bölümlerde takıl","Günlük tamam, ama harita seni bekliyor","Bugün bitti, sifon çekildi. Bölümlerde devam?"],
  map:["Haritada ilerledikçe koku artıyor","Her bölüm biraz daha derin","Yıldız topla, madalya kap","Derin kanalizasyon seni çağırıyor"],
@@ -378,6 +381,7 @@ function render(){
   const ch=G.chain,n=ch.length;
   $("chain").innerHTML=ch.map((w,i)=>`<div class="wr${(animNew&&i===n-1&&i>0)?" new":""}${(animWin&&i===n-1)?" win":""}"><span>${i===0?"":i}</span>${rowHtml(w,ch[i-1])}<span>${G.hintAt.includes(i)?"💡":""}</span></div>`).join("");
   animNew=false;animWin=false;
+  if(n===1&&!G.done&&!typed)$("chain").insertAdjacentHTML("afterbegin",`<p class="cue">Aşağıdaki kelimenin <b>bir harfini</b> değiştir, yeni kelimeyi kutulara yaz ve <b>DENE</b>'ye bas</p>`);
   const c=$("chain");c.scrollTop=c.scrollHeight;
   $("inp").style.visibility=G.done?"hidden":"visible";
   const hp=!G.done&&stage>=2&&hintWord?hintPos():-1;
@@ -413,7 +417,7 @@ function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function bad(t,cls="err",mood="yuck"){
   say(t,cls,mood);toast(t,cls,mood);buzz(90);
   const r=$("inp");r.classList.remove("bad");void r.offsetWidth;r.classList.add("bad");
-  clearTimeout(bad.t);bad.t=setTimeout(()=>r.classList.remove("bad"),700);
+  const snap=typed;clearTimeout(bad.t);bad.t=setTimeout(()=>{r.classList.remove("bad");if(typed===snap&&snap.length===4){typed="";render()}},700);
   fails++;
   if(fails>=3&&stage<1)setTimeout(()=>raise(1,true),900);
   else if(fails>=6&&stage<2)setTimeout(()=>raise(2,true),900);
@@ -685,7 +689,8 @@ $("logo").innerHTML=`<span class="kaki" style="width:26px;height:26px;cursor:def
 $("kakiHelp").innerHTML=kakiSvg("wave");
 setMode("daily");
 $("medDot").classList.toggle("on",!!store.newMed);
-if(!store.seen){store.seen=1;save();$("ovHelp").classList.add("on")}
+if(!store.seen){store.seen=1;store.v4=1;save();$("ovHelp").classList.add("on")}
+else if(!store.v4){store.v4=1;save();$("tMap").classList.add("new");setTimeout(()=>say("Yenilik! Bölüm haritası ve madalyalar geldi. Yukarıdan Bölümler'e bak","fun","wave"),600)}
 }
 </script>
 </body>

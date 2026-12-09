@@ -23,7 +23,7 @@ const ADD={
  idle:["Uyudun mu kanka?","Hey! Kaki burada bekliyor","Tıkandın mı? Bir ipucu bıraktım","Düşünmek güzel, ama kaka beklemez","Sessizlik... sadece sinekler vızıldıyor","Klavye seni özledi","Bir şeyler yaz, yanlış da olsa olur","Kaki sıkılmaya başladı","Saat tıkır tıkır, kaka yolda","Dalıp gittin, geri gel","Düşünürken ıkınma, rahat ol","Sinekler toplanıyor, acele et"],
  pos:["{n}. harfi değiştirmeyi dene","Bence {n}. harf değişmeli","Sihirli harf: {n}. sıradaki","{n}. harfe bir bak, orada bir şey var"],
  sug:["Mesela {w} olabilir mi?","{w} denesene","Bence {w} fena olmaz","Kaki fısıldıyor: {w}","Aklıma {w} geldi","{w} diye bir yol var gibi","{w}? Bir dene bakalım","Şuna ne dersin: {w}"],
- start:["Hadi bakalım, ilk harfi değiştir","Burnunu hazırla, başlıyoruz","Kaki hazır, sen hazır mısın?","Yeni bir kaka macerası başlıyor","Sifon kolu senin elinde"],
+ start:["Hadi bakalım, bir harf değiştir","Burnunu hazırla, başlıyoruz","Kaki hazır, sen hazır mısın?","Yeni bir kaka macerası başlıyor","Sifon kolu senin elinde"],
  lvl:["Bölüm {n}! Göster kendini","Bölüm {n} açıldı, koku taze","Hazır mısın? Bölüm {n} geliyor","Bölüm {n}: kolay gibi görünür ama..."],
  done:["Bugünkü kakanı yaptın! Bölümlere ne dersin?","Yarın yeni kelime var, şimdilik bölümlerde takıl","Günlük tamam, ama harita seni bekliyor","Bugün bitti, sifon çekildi. Bölümlerde devam?"],
  map:["Haritada ilerledikçe koku artıyor","Her bölüm biraz daha derin","Yıldız topla, madalya kap","Derin kanalizasyon seni çağırıyor"],
