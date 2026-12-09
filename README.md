@@ -2,7 +2,7 @@
 
 Günlük Türkçe kelime merdiveni oyunu. Her gün herkes aynı dört harfli kelimeyle başlar; her adımda **tek harf** değiştirerek **KAKA**'ya ulaşmaya çalışır. Her adım gerçek bir Türkçe kelime olmalı.
 
-**Oyna:** https://kodmir.github.io/kakadle/
+**Oyna:** https://kakadle.com
 
 - Yeni bulmaca her gece 00:00'da (Türkiye saati)
 - En kısa yol tarayıcıda BFS ile hesaplanır
