@@ -105,8 +105,9 @@ h1 .kaki{width:32px!important;height:32px!important;filter:drop-shadow(0 1px 0 c
 .tb.pr{background:var(--ink);color:var(--inv);border-color:var(--ink)}
 .kb{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:4px;padding:2px 3px 6px;user-select:none;-webkit-user-select:none}
 .kl{display:flex;flex-direction:column;gap:5px}
-.kr{display:flex;gap:3px;justify-content:center}
-.k{flex:1;max-width:42px;height:48px;border:0;border-radius:5px;background:var(--key);font:600 17px "DM Sans",sans-serif;padding:0}
+.kr{display:flex;--g:3px;gap:var(--g);justify-content:center}
+.k{flex:0 1 calc((100% - 11*var(--g))/12);max-width:42px;height:48px;border:0;border-radius:5px;background:var(--key);font:600 17px "DM Sans",sans-serif;padding:0}
+.k.off{opacity:.35;font-weight:400}
 .k:active,.k.pr{background:var(--keyh);transform:scale(.94)}
 .ks{display:grid;grid-template-rows:48px 1fr;gap:5px}
 .kdel{border:0;border-radius:8px;background:var(--key);display:grid;place-items:center}
@@ -221,7 +222,7 @@ h1{font-size:27px}
 .tools{padding:4px 10px 10px}
 .tb{min-height:36px;font-size:14px;padding:0 14px}
 .kb{grid-template-columns:minmax(0,1fr) 80px;gap:6px;padding:2px 8px 14px}
-.kl{gap:7px}.kr{gap:6px}
+.kl{gap:7px}.kr{--g:6px}
 .k{max-width:48px;height:var(--kh);font-size:18px;border-radius:7px}
 .ks{grid-template-rows:var(--kh) 1fr;gap:7px}
 .kgo{font-size:18px}.kgo small{font-size:11px}
@@ -249,6 +250,7 @@ h1{font-size:27px}
 .sidek .kaki{width:128px;height:128px;animation:bob 3.2s ease-in-out infinite}
 .sidek small{color:var(--soft);font-size:13px;font-weight:600}}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+@media(max-width:400px){.kr{--g:2px}.kb{grid-template-columns:minmax(0,1fr) 50px;padding:2px 2px 6px}.k{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.fx{display:none}}
 </style>
 </head>
@@ -819,9 +821,9 @@ function key(k){
   if(k==="back"){if(typed)sfx("del");typed=typed.slice(0,-1);return render()}
   if(AL.includes(k)&&typed.length<4&&!G.done){if(!G.started)G.started=true;typed+=k;sfx("tap");render()}
 }
-const KB=["ertyuıopğü","asdfghjklşi","zcvbnmöç"];
-$("kb").innerHTML=`<div class="kl">${KB.map(r=>`<div class="kr">${[...r].map(c=>`<button class="k" data-k="${c}">${up(c)}</button>`).join("")}</div>`).join("")}</div><div class="ks"><button class="kdel" data-k="back" aria-label="Sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button><button class="kgo" id="kgo" data-k="enter">DENE<small>Enter</small></button></div>`;
-$("kb").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)key(b.dataset.k)});
+const KB=["qwertyuıopğü","asdfghjklşi","zxcvbnmöç"],NOKEY="qwx";
+$("kb").innerHTML=`<div class="kl">${KB.map(r=>`<div class="kr">${[...r].map(c=>NOKEY.includes(c)?`<button class="k off" data-no="${c}" aria-label="${up(c)} Türkçede yok">${up(c)}</button>`:`<button class="k" data-k="${c}">${up(c)}</button>`).join("")}</div>`).join("")}</div><div class="ks"><button class="kdel" data-k="back" aria-label="Sil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button><button class="kgo" id="kgo" data-k="enter">DENE<small>Enter</small></button></div>`;
+$("kb").addEventListener("click",e=>{const n=e.target.closest("[data-no]");if(n){lastAct=Date.now();sfx("plop");return say(pick([`${up(n.dataset.no)} mu? Türkçede ${up(n.dataset.no)} yok, sadece yeri tutuluyor`,`${up(n.dataset.no)} tuşu süs, kakadan bile işe yaramaz`,`Burası Türkçe, ${up(n.dataset.no)} kapıda kaldı`]),"fun","wave")}const b=e.target.closest("[data-k]");if(b)key(b.dataset.k)});
 document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="Enter"){e.preventDefault();key("enter")}else if(e.key==="Backspace")key("back");else if(e.key==="Escape")key("esc");
   else if(e.key.length===1){const c=low(e.key);if(AL.includes(c)){key(c);const b=document.querySelector(`.k[data-k="${c}"]`);if(b){b.classList.add("pr");setTimeout(()=>b.classList.remove("pr"),110)}}}});
